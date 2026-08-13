@@ -1,6 +1,7 @@
 {
   "name": "@lancy/master",
   "version": "0.1.0",
+  "license": "MIT",
   "exports": "./src/cli.ts",
   "tasks": {
     "run": "deno run src/cli.ts"
