@@ -363,3 +363,49 @@ function exists(path: string): boolean {
     return false;
   }
 }
+
+Deno.test("should fetch the repository before any prompt appears", async () => {
+  const tmp = makeTempDir();
+  try {
+    Deno.mkdirSync(join(tmp, ".git"), { recursive: true });
+    const sourceDir = join(tmp, "src-repo");
+    writeSkill(join(sourceDir, "skills"), { name: "hello-skill" });
+
+    const git = new FakeGitRunner("deadbeef");
+    git.cloneError = new Error("clone exploded");
+
+    const promptCalls: string[] = [];
+    const { setClackLoader } = await import("../../src/ui/interact.ts");
+    setClackLoader(async () => ({
+      intro: () => promptCalls.push("intro"),
+      outro: () => promptCalls.push("outro"),
+      isCancel: (v) => v === "__cancel__",
+      confirm: async () => {
+        promptCalls.push("confirm");
+        return true;
+      },
+      select: async () => {
+        promptCalls.push("select");
+        return "global";
+      },
+      multiselect: async () => {
+        promptCalls.push("multiselect");
+        return [];
+      },
+      spinner: () => ({ start: () => {}, stop: () => {} }),
+    }));
+
+    const { emitter } = capture("add");
+    const err = await runAdd(
+      { source: sourceDir, global: false, agents: undefined, skills: undefined, list: false, copy: false, yes: false, all: false, ref: undefined },
+      { emitter, interactive: true, cwd: tmp, git, now: () => "2026-08-17T00:00:00Z" },
+    ).then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    assertEquals((err as Error).message.includes("clone exploded"), true);
+    assertEquals(promptCalls, []);
+  } finally {
+    removeTempDir(tmp);
+  }
+});

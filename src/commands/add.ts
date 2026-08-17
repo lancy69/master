@@ -71,17 +71,6 @@ export async function runAdd(
   const { emitter, interactive, cwd, git } = ctx;
   const spec = parseSource(input.source);
 
-  const scope = await resolveScopeForAdd(input.global, interactive, cwd);
-  const resolution = scopeScope(scope, cwd);
-  const scopeDir = scope === "global"
-    ? globalSkillsDir()
-    : projectSkillsDir(resolution.projectRoot);
-  const records = new RecordStore(
-    scope === "global"
-      ? globalRecordsPath()
-      : projectRecordsPath(resolution.projectRoot),
-  );
-
   const tmpDir = await Deno.makeTempDir({ prefix: "master-add-" });
   try {
     await withSpinner(
@@ -111,6 +100,17 @@ export async function runAdd(
         "check the repository layout (SKILL.md at root or in subdirectories) and the SKILL.md format",
       );
     }
+
+    const scope = await resolveScopeForAdd(input.global, interactive, cwd);
+    const resolution = scopeScope(scope, cwd);
+    const scopeDir = scope === "global"
+      ? globalSkillsDir()
+      : projectSkillsDir(resolution.projectRoot);
+    const records = new RecordStore(
+      scope === "global"
+        ? globalRecordsPath()
+        : projectRecordsPath(resolution.projectRoot),
+    );
 
     const selected = await selectSkills(
       skills,
