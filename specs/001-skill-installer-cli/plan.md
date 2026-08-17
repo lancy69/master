@@ -30,6 +30,10 @@ multiselect → agent detection (universal agents force-included) → scope prom
 summary with overwrite warnings → confirmation (`-y` skips) → "Installed N
 skills" success. The repository is fetched **before any prompt** — all
 prompting happens after the fetch succeeds, so source failures surface first.
+The interactive flow matches `dx skills add` (see [research.md](./research.md)
+§8): ASCII banner, `log.step` items (Source, Repository cloned, Found N skills,
+agent count, scope, method), clack prompts, and a framed `note` Installation
+Summary box before the Proceed confirm.
 opencode/codex/Gemini auto-discover the shared `agents/skills`
 dirs (installation _is_ the link); Claude Code needs `~/.claude/skills` /
 `.claude/skills` entries (symlink or copy).

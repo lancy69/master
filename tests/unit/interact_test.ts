@@ -33,6 +33,14 @@ function fakeClack(
       return optionValues(options);
     },
     spinner: () => ({ start: () => {}, stop: () => {} }),
+    note: (_message: string, title?: string) => {
+      calls.push("note:" + (title ?? ""));
+    },
+    log: {
+      message: (m: string) => calls.push("message:" + m),
+      step: (m: string) => calls.push("step:" + m),
+      success: (m: string) => calls.push("success:" + m),
+    },
     ...overrides,
   };
 }
@@ -46,21 +54,21 @@ Deno.test("should treat TTY only when both stdin and stdout are terminals", () =
 Deno.test("should not prompt and return undefined when non-interactive", async () => {
   const clack = fakeClack();
   setClackLoader(async () => clack);
-  assertEquals(await promptScope(false), undefined);
+  assertEquals(await promptScope(false, false), undefined);
   assertEquals(clack.calls, []);
 });
 
 Deno.test("should prompt for scope in interactive mode", async () => {
   const clack = fakeClack();
   setClackLoader(async () => clack);
-  assertEquals(await promptScope(true), "global");
-  assertEquals(clack.calls, ["intro", "select"]);
+  assertEquals(await promptScope(true, false), "project");
+  assertEquals(clack.calls, ["select"]);
 });
 
 Deno.test("should throw cancel error when user cancels scope prompt", async () => {
   const clack = fakeClack({ select: async () => "__cancel__" });
   setClackLoader(async () => clack);
-  const err = await assertRejects(() => promptScope(true));
+  const err = await assertRejects(() => promptScope(true, false));
   assertEquals((err as MasterError).code, ExitCode.Usage);
 });
 

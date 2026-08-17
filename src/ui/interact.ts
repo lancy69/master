@@ -43,7 +43,10 @@ export interface ClackApi {
   };
   log?: {
     message(message: string): void;
+    step(message: string): void;
+    success(message: string): void;
   };
+  note(message: string, title?: string, options?: unknown): void;
 }
 
 export type ClackLoader = () => Promise<ClackApi>;
@@ -59,6 +62,33 @@ export function loadClack(): Promise<ClackApi> {
   return clackLoader();
 }
 
+export async function step(
+  interactive: boolean,
+  message: string,
+): Promise<void> {
+  if (!interactive) return;
+  const clack = await loadClack();
+  clack.log?.step(message);
+}
+
+export async function summaryNote(
+  interactive: boolean,
+  content: string,
+): Promise<void> {
+  if (!interactive) return;
+  const clack = await loadClack();
+  clack.note(content, "Installation Summary");
+}
+
+export async function successNote(
+  interactive: boolean,
+  message: string,
+): Promise<void> {
+  if (!interactive) return;
+  const clack = await loadClack();
+  clack.log?.success(message);
+}
+
 export function cancelError(): MasterError {
   return new MasterError(
     ExitCode.Usage,
@@ -70,20 +100,21 @@ export function cancelError(): MasterError {
 
 export async function promptScope(
   interactive: boolean,
+  insideProject: boolean,
 ): Promise<Scope | undefined> {
   if (!interactive) return undefined;
   const clack = await loadClack();
-  clack.intro("master — install");
   const value = await clack.select({
-    message: "Where should the skill be installed?",
+    message: "Installation scope",
     options: [
+      { value: "project", label: "Project", hint: ".agents/skills" },
       {
         value: "global",
-        label: "Globally (all projects)",
+        label: "Global",
         hint: "$XDG_DATA_HOME/agents/skills",
       },
-      { value: "project", label: "In this project", hint: ".agents/skills" },
     ],
+    initialValue: insideProject ? "project" : "global",
   });
   if (clack.isCancel(value)) throw cancelError();
   return value as Scope;
@@ -146,7 +177,7 @@ export async function promptSkills(
   if (!interactive) return undefined;
   const clack = await loadClack();
   const value = await clack.multiselect({
-    message: "Which skills do you want to install?",
+    message: "Select skills to install",
     options,
     required: true,
   });
@@ -162,7 +193,7 @@ export async function promptAgents(
   if (!interactive) return undefined;
   const clack = await loadClack();
   const value = await clack.multiselect({
-    message: "Which agents should use these skills?",
+    message: "Which agents do you want to install to?",
     options,
     required: true,
   });
@@ -178,14 +209,10 @@ export async function promptMethod(
   if (!interactive) return undefined;
   const clack = await loadClack();
   const value = await clack.select({
-    message: "How should skills be installed for agent-specific directories?",
+    message: "Installation method",
     options: [
-      {
-        value: "symlink",
-        label: "Symlink (recommended)",
-        hint: "links to the installed skill",
-      },
-      { value: "copy", label: "Copy", hint: "duplicates skill files" },
+      { value: "symlink", label: "Symlink (Recommended)" },
+      { value: "copy", label: "Copy" },
     ],
     initialValue: "symlink",
   });

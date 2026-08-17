@@ -393,6 +393,12 @@ Deno.test("should fetch the repository before any prompt appears", async () => {
         return [];
       },
       spinner: () => ({ start: () => {}, stop: () => {} }),
+      note: (_m: string, _t?: string) => promptCalls.push("note"),
+      log: {
+        message: (_m: string) => promptCalls.push("message"),
+        step: (_m: string) => promptCalls.push("step"),
+        success: (_m: string) => promptCalls.push("success"),
+      },
     }));
 
     const { emitter } = capture("add");
@@ -404,7 +410,75 @@ Deno.test("should fetch the repository before any prompt appears", async () => {
       (e: unknown) => e,
     );
     assertEquals((err as Error).message.includes("clone exploded"), true);
-    assertEquals(promptCalls, []);
+    assertEquals(
+      promptCalls.filter((c) => c !== "step" && c !== "message" && c !== "success"),
+      [],
+    );
+  } finally {
+    removeTempDir(tmp);
+  }
+});
+
+Deno.test("should run the dx-style interactive flow in order", async () => {
+  const tmp = makeTempDir();
+  try {
+    Deno.mkdirSync(join(tmp, ".git"), { recursive: true });
+    const sourceDir = join(tmp, "src-repo");
+    writeSkill(join(sourceDir, "skills"), { name: "hello-skill" });
+
+    const git = new FakeGitRunner("deadbeef");
+    git.sourceDir = sourceDir;
+
+    const calls: string[] = [];
+    const { setClackLoader } = await import("../../src/ui/interact.ts");
+    setClackLoader(async () => ({
+      intro: () => calls.push("intro"),
+      outro: () => calls.push("outro"),
+      isCancel: (v) => v === "__cancel__",
+      confirm: async () => {
+        calls.push("confirm");
+        return true;
+      },
+      select: async ({ options }) => {
+        calls.push("select");
+        return options[0].value;
+      },
+      multiselect: async ({ options }) => {
+        calls.push("multiselect");
+        return options.map((o) => o.value);
+      },
+      spinner: () => ({ start: () => {}, stop: () => {} }),
+      note: (_m: string, title?: string) => calls.push("note:" + (title ?? "")),
+      log: {
+        message: (m: string) => calls.push("message:" + m),
+        step: (m: string) => calls.push("step:" + m),
+        success: (m: string) => calls.push("success:" + m),
+      },
+    }));
+
+    const { emitter } = capture("add");
+    await runAdd(
+      { source: "acme/repo", global: false, agents: undefined, skills: undefined, list: false, copy: false, yes: false, all: false, ref: undefined },
+      { emitter, interactive: true, cwd: tmp, git, now: () => "2026-08-17T00:00:00Z" },
+    );
+
+    assertEquals(calls, [
+      "step:Source: https://github.com/acme/repo.git",
+      "step:Repository cloned",
+      "step:Found 1 skills",
+      "step:Select skills to install",
+      "multiselect",
+      "step:4 agents",
+      "step:Which agents do you want to install to?",
+      "multiselect",
+      "step:Installation scope",
+      "select",
+      "step:Installation method",
+      "select",
+      "note:Installation Summary",
+      "confirm",
+      "success:Installed 1 skills",
+    ]);
   } finally {
     removeTempDir(tmp);
   }

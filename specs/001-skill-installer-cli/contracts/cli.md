@@ -53,14 +53,25 @@ into a scope, and link the selected agents. Emulates `@vercel-labs/skills add`
   prompts).
 - `--ref <ref>` — pin a branch/tag/commit; default = remote default branch.
 
-**Flow** (interactive): intro → spinner "Fetching `<source>`" → "Found N skills"
-→ **all prompting happens after the fetch**: skill multiselect (if >1 and no
-`-s`) → agent selection (universal pre-selected; claude when present) → scope
-(Project/Global; `-g` forces global) → install method (Symlink recommended /
-Copy; `--copy` forces copy) → Installation Summary (per-skill lines; existing
-skills flagged as `overwrites:`)
-→ "Proceed with installation?" (`-y` skips) → spinner install → "Installed N
-skills" + `✓ name → path` lines → outro.
+**Flow** (interactive) — matches `dx skills add`:
+
+1. ASCII `MASTER` banner
+2. `◇ Source: <resolved url>` (step)
+3. spinner while fetching; on success `◇ Repository cloned` (step)
+4. `◇ Found N skills` (step)
+5. `◇ Select skills to install` (step) + skills multiselect
+6. `◇ <N> agents` + `◇ Which agents do you want to install to?` (steps) +
+   agents multiselect
+7. `◇ Installation scope` (step) + select (Project / Global)
+8. `◇ Installation method` (step) + select (Symlink (Recommended) / Copy)
+9. `Installation Summary` framed note box — per selected skill:
+   `<scopeDir>/<skill>` then `universal: <verify agents>` and
+   `symlink → <own-dirs agents>` lines (existing skills flagged `(overwrites)`)
+10. `Proceed with installation?` confirm (Yes default)
+11. On success: `◇ Installed N skills` + `✓ name → path` lines
+
+The repository is always fetched before any prompt is shown (`-y`/`--all` skip
+all prompting).
 
 **Behavior**:
 

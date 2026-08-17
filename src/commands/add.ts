@@ -27,8 +27,12 @@ import {
   promptProceed,
   promptScope,
   promptSkills,
+  step,
+  successNote,
+  summaryNote,
   withSpinner,
 } from "../ui/interact.ts";
+import { BANNER } from "../ui/banner.ts";
 import type { Emitter } from "../ui/output.ts";
 
 export interface CommandContext {
@@ -70,6 +74,10 @@ export async function runAdd(
 ): Promise<void> {
   const { emitter, interactive, cwd, git } = ctx;
   const spec = parseSource(input.source);
+  if (interactive) {
+    emitter.out(BANNER);
+  }
+  await step(interactive, `Source: ${spec.url}`);
 
   const tmpDir = await Deno.makeTempDir({ prefix: "master-add-" });
   try {
@@ -78,6 +86,7 @@ export async function runAdd(
       `Fetching ${spec.url}`,
       () => git.clone(spec.url, input.ref, tmpDir),
     );
+    await step(interactive, "Repository cloned");
     const commit = await git.resolveHead(tmpDir);
     const { skills, rejected } = discoverSkills(tmpDir);
 
@@ -100,18 +109,9 @@ export async function runAdd(
         "check the repository layout (SKILL.md at root or in subdirectories) and the SKILL.md format",
       );
     }
+    await step(interactive, `Found ${skills.length} skills`);
 
-    const scope = await resolveScopeForAdd(input.global, interactive, cwd);
-    const resolution = scopeScope(scope, cwd);
-    const scopeDir = scope === "global"
-      ? globalSkillsDir()
-      : projectSkillsDir(resolution.projectRoot);
-    const records = new RecordStore(
-      scope === "global"
-        ? globalRecordsPath()
-        : projectRecordsPath(resolution.projectRoot),
-    );
-
+    await step(interactive, "Select skills to install");
     const selected = await selectSkills(
       skills,
       input.skills,
@@ -127,12 +127,28 @@ export async function runAdd(
     }
 
     const registry = loadRegistry(registryConfigPath());
+    await step(interactive, `${registry.length} agents`);
+    await step(interactive, "Which agents do you want to install to?");
     const selectedAgents = await selectAgents(
       registry,
       input.agents,
       input.all,
       interactive,
     );
+
+    await step(interactive, "Installation scope");
+    const scope = await resolveScopeForAdd(input.global, interactive, cwd);
+    const resolution = scopeScope(scope, cwd);
+    const scopeDir = scope === "global"
+      ? globalSkillsDir()
+      : projectSkillsDir(resolution.projectRoot);
+    const records = new RecordStore(
+      scope === "global"
+        ? globalRecordsPath()
+        : projectRecordsPath(resolution.projectRoot),
+    );
+
+    await step(interactive, "Installation method");
     const method: "symlink" | "copy" = input.copy
       ? "copy"
       : (await promptMethod(interactive)) ?? "symlink";
@@ -164,10 +180,11 @@ export async function runAdd(
     }
 
     if (interactive && !overwriteAllowed) {
-      const proceed = await promptProceed(
+      await summaryNote(
         true,
-        buildSummary(selected, selectedAgents, scope, method, conflicting),
+        buildSummary(selected, selectedAgents, scopeDir, conflicting),
       );
+      const proceed = await promptProceed(true, []);
       if (!proceed) {
         throw operationalError(
           "No changes made",
@@ -239,6 +256,7 @@ export async function runAdd(
       skipped: rejected.map((r) => ({ path: r.name, reason: r.reason })),
     };
     emitter.json(summary);
+    await successNote(interactive, `Installed ${installed.length} skills`);
   } finally {
     try {
       await Deno.remove(tmpDir, { recursive: true });
@@ -255,7 +273,8 @@ async function resolveScopeForAdd(
 ): Promise<Scope> {
   if (global) return "global";
   if (interactive) {
-    const prompted = await promptScope(true);
+    const insideProject = findProjectRoot(cwd) !== undefined;
+    const prompted = await promptScope(true, insideProject);
     if (prompted) return prompted;
   }
   const resolution = scopeScope(undefined, cwd);
@@ -297,7 +316,7 @@ async function selectSkills(
     }
     return skills.filter((s) => requested.includes(s.name));
   }
-  if (!interactive || skills.length <= 1) return skills;
+  if (requested?.includes("*") || !interactive) return skills;
   const picked = await promptSkills(
     true,
     skills.map((s) => ({ value: s.name, label: s.name, hint: s.description })),
@@ -338,24 +357,27 @@ function claudePresent(agent: AgentDef): boolean {
 function buildSummary(
   skills: DiscoveredSkill[],
   agents: AgentDef[],
-  scope: Scope,
-  method: "symlink" | "copy",
+  scopeDir: string,
   conflicting: DiscoveredSkill[],
-): string[] {
-  const lines = [
-    "Installation Summary",
-    `  scope: ${scope}`,
-    `  method: ${method}`,
-    "  skills:",
-  ];
+): string {
+  const lines: string[] = [];
   for (const skill of skills) {
     const flag = conflicting.some((c) => c.name === skill.name)
       ? " (overwrites)"
       : "";
-    lines.push(`    - ${skill.name}${flag}`);
+    lines.push(`${join(scopeDir, skill.name)}${flag}`);
+    const universal = agents
+      .filter((a) => a.kind === "shared-dirs")
+      .map((a) => a.name);
+    if (universal.length > 0) {
+      lines.push(`  universal: ${universal.join(", ")}`);
+    }
+    const own = agents.filter((a) => a.kind === "own-dirs");
+    if (own.length > 0) {
+      lines.push(`  ${own[0].linkMode} → ${own.map((a) => a.name).join(", ")}`);
+    }
   }
-  lines.push(`  agents: ${agents.map((a) => a.name).join(", ")}`);
-  return lines;
+  return lines.join("\n");
 }
 
 function exists(path: string): boolean {
