@@ -54,10 +54,11 @@ into a scope, and link the selected agents. Emulates `@vercel-labs/skills add`
 - `--ref <ref>` — pin a branch/tag/commit; default = remote default branch.
 
 **Flow** (interactive): intro → spinner "Fetching `<source>`" → "Found N skills"
-→ skill multiselect (if >1 and no `-s`) → agent selection (universal
-pre-selected; claude when present) → scope (Project/Global; `-g` forces global)
-→ install method (Symlink recommended / Copy; `--copy` forces copy) →
-Installation Summary (per-skill lines; existing skills flagged as `overwrites:`)
+→ **all prompting happens after the fetch**: skill multiselect (if >1 and no
+`-s`) → agent selection (universal pre-selected; claude when present) → scope
+(Project/Global; `-g` forces global) → install method (Symlink recommended /
+Copy; `--copy` forces copy) → Installation Summary (per-skill lines; existing
+skills flagged as `overwrites:`)
 → "Proceed with installation?" (`-y` skips) → spinner install → "Installed N
 skills" + `✓ name → path` lines → outro.
 

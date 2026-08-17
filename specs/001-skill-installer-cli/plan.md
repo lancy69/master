@@ -28,7 +28,9 @@ Research (see [research.md](./research.md)) documents the emulated
 multiselect → agent detection (universal agents force-included) → scope prompt
 (Project/Global) → install method (Symlink recommended / Copy) → installation
 summary with overwrite warnings → confirmation (`-y` skips) → "Installed N
-skills" success. opencode/codex/Gemini auto-discover the shared `agents/skills`
+skills" success. The repository is fetched **before any prompt** — all
+prompting happens after the fetch succeeds, so source failures surface first.
+opencode/codex/Gemini auto-discover the shared `agents/skills`
 dirs (installation _is_ the link); Claude Code needs `~/.claude/skills` /
 `.claude/skills` entries (symlink or copy).
 
