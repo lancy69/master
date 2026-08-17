@@ -403,15 +403,33 @@ Deno.test("should fetch the repository before any prompt appears", async () => {
 
     const { emitter } = capture("add");
     const err = await runAdd(
-      { source: sourceDir, global: false, agents: undefined, skills: undefined, list: false, copy: false, yes: false, all: false, ref: undefined },
-      { emitter, interactive: true, cwd: tmp, git, now: () => "2026-08-17T00:00:00Z" },
+      {
+        source: sourceDir,
+        global: false,
+        agents: undefined,
+        skills: undefined,
+        list: false,
+        copy: false,
+        yes: false,
+        all: false,
+        ref: undefined,
+      },
+      {
+        emitter,
+        interactive: true,
+        cwd: tmp,
+        git,
+        now: () => "2026-08-17T00:00:00Z",
+      },
     ).then(
       () => undefined,
       (e: unknown) => e,
     );
     assertEquals((err as Error).message.includes("clone exploded"), true);
     assertEquals(
-      promptCalls.filter((c) => c !== "step" && c !== "message" && c !== "success"),
+      promptCalls.filter((c) =>
+        c !== "step" && c !== "message" && c !== "success"
+      ),
       [],
     );
   } finally {
@@ -458,8 +476,24 @@ Deno.test("should run the dx-style interactive flow in order", async () => {
 
     const { emitter } = capture("add");
     await runAdd(
-      { source: "acme/repo", global: false, agents: undefined, skills: undefined, list: false, copy: false, yes: false, all: false, ref: undefined },
-      { emitter, interactive: true, cwd: tmp, git, now: () => "2026-08-17T00:00:00Z" },
+      {
+        source: "acme/repo",
+        global: false,
+        agents: undefined,
+        skills: undefined,
+        list: false,
+        copy: false,
+        yes: false,
+        all: false,
+        ref: undefined,
+      },
+      {
+        emitter,
+        interactive: true,
+        cwd: tmp,
+        git,
+        now: () => "2026-08-17T00:00:00Z",
+      },
     );
 
     assertEquals(calls, [
