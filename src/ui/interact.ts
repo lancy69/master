@@ -80,7 +80,7 @@ export async function promptScope(
       {
         value: "global",
         label: "Globally (all projects)",
-        hint: "~/.agents/skills",
+        hint: "$XDG_DATA_HOME/agents/skills",
       },
       { value: "project", label: "In this project", hint: ".agents/skills" },
     ],

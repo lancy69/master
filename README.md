@@ -2,7 +2,8 @@
 
 `master` adds agent skills from Git repositories and links them to your agents.
 
-- **Global skills**: `$XDG_DATA_HOME/agents/skills` (e.g. `~/.agents/skills`)
+- **Global skills**: `$XDG_DATA_HOME/agents/skills` (default when unset:
+  `~/.local/share/agents/skills`)
 - **Project skills**: `.agents/skills`
 - Works with **opencode**, **codex**, **Gemini CLI** (auto-discover the shared
   agents directories) and **Claude Code** (linked via `~/.claude/skills` /
@@ -82,6 +83,12 @@ Errors follow the template: `<what failed> — <why> — <how to recover>`.
 | codex       | Auto-discovers `.agents/skills` and `~/.agents/skills` — linked by placement                  |
 | Gemini CLI  | Auto-discovers `.agents/skills` and `~/.agents/skills` — linked by placement                  |
 | Claude Code | Reads `~/.claude/skills` / `.claude/skills` — linked with a symlink (`--copy` copies instead) |
+
+Note: `master` installs global skills to `$XDG_DATA_HOME/agents/skills` (default
+`~/.local/share/agents/skills`). The auto-discovering agents scan
+`~/.agents/skills` for global skills, so for the global scope you may want to
+symlink `~/.agents/skills` to the XDG dir (or use the project scope, which
+agents scan directly).
 
 ## Skill format
 

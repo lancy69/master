@@ -49,7 +49,9 @@ dirs (installation _is_ the link); Claude Code needs `~/.claude/skills` /
 
 **Storage**: Filesystem only.
 
-- Skills: global `$XDG_DATA_HOME/agents/skills/<name>/`, project-local
+- Skills: global `$XDG_DATA_HOME/agents/skills/<name>/` (fallback
+  `~/.local/share/agents/skills`; user-facing text corrected from
+  `~/.agents/skills` — see [research.md](./research.md) §7), project-local
   `.agents/skills/<name>/`
 - Installation records (provenance): JSON state file under
   `$XDG_STATE_HOME/agents/master/` (fallback documented when unset)

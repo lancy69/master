@@ -133,3 +133,9 @@ Researched from the vercel-labs/skills README, skills.sh docs, and source
   (rejected in favor of vercel's `-g/--global` + Project default).
 - **Sources**: https://github.com/vercel-labs/skills (README, src/add.ts),
   https://skills.sh/docs/cli, https://vercel.com/docs/agent-resources/skills
+
+## 7. Global skills directory correction
+
+- **Decision**: The global skills directory is and remains `$XDG_DATA_HOME/agents/skills` (resolved in `src/store/paths.ts`), with fallback `~/.local/share/agents/skills` when `XDG_DATA_HOME` is unset. User-facing text that said "~/.agents/skills" (scope-prompt hint, README example) is corrected to reference `$XDG_DATA_HOME/agents/skills` / the real default.
+- **Rationale**: matches the original feature description and the XDG base directory convention.
+- **Known nuance (documented, future work)**: the universal agents (opencode, codex, Gemini CLI) auto-discover their *global* skills in `~/.agents/skills` (HOME-based), not the XDG data dir. So a global-scope `add` installs to `$XDG_DATA_HOME/agents/skills` while agents scan `~/.agents/skills` — placement verification only guarantees the install location, not agent discovery. Mitigation candidates (out of scope for this change): also symlink global installs into `~/.agents/skills`, or document that agents with `~/.agents/skills` config should point at the XDG dir. The `-g` contract text stays `$XDG_DATA_HOME/agents/skills`.
